@@ -1,32 +1,126 @@
-name: Flutter APK Build
+name: Flutter CI
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
+  analyze-and-test:
+    name: Analyze & test
     runs-on: ubuntu-latest
-
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v3
-      - uses: subosito/flutter-action@v2
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.13.0'
+          channel: stable
+          cache: true
+
+      # The android/ runner is not committed yet. Generate it in a temp
+      # directory and copy in only android/, so nothing in the repo can be
+      # overwritten. TODO: commit android/ and drop this step.
+      - name: Ensure platform scaffolding
+        run: |
+          if [ ! -d android ]; then
+            flutter create --platforms=android --project-name ai_social_app /tmp/android_scaffold
+            cp -r /tmp/android_scaffold/android .
+          fi
 
       - name: Install dependencies
         run: flutter pub get
 
+      # Failures are re-emitted as annotations so the offending file:line
+      # shows up on the PR instead of being buried in the raw log.
+      - name: Analyze
+        run: |
+          set -o pipefail
+          # Infos are reported but not fatal: current stable deprecates
+          # package:flutter/material.dart in favour of package:material_ui
+          # (see README Known gaps). Warnings and errors still fail the job.
+          if flutter analyze --no-fatal-infos 2>&1 | tee analyze.log; then
+            exit 0
+          fi
+          while IFS= read -r line; do
+            case "$line" in
+              *" • "*) echo "::error title=flutter analyze::$line" ;;
+            esac
+          done < analyze.log
+          exit 1
+
+      - name: Test
+        run: |
+          set -o pipefail
+          # The github reporter emits structured workflow annotations, so a
+          # failing test shows its name and error detail on the PR.
+          flutter test --coverage --reporter github 2>&1 | tee test.log
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: coverage/lcov.info
+          if-no-files-found: error
+          retention-days: 14
+
+  build-apk:
+    name: Build release APK
+    needs: analyze-and-test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Ensure platform scaffolding
+        run: |
+          if [ ! -d android ]; then
+            flutter create --platforms=android --project-name ai_social_app /tmp/android_scaffold
+            cp -r /tmp/android_scaffold/android .
+          fi
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # No signing config is committed, so Gradle signs with the debug keystore.
+      # These artifacts are for demo/internal use only, not store distribution.
+      # See README "Signing" before shipping anything.
       - name: Build APK
         run: flutter build apk --release
 
+      - name: Build app bundle
+        run: flutter build appbundle --release
+
       - name: Upload APK
-        uses: - name: Upload APK
-  uses: actions/upload-artifact@v2
-  with:
-    name: app-release
-    path: build/app/outputs/flutter-apk/app-release.apk
+        uses: actions/upload-artifact@v7
         with:
-          name: app-release
+          name: app-release-debug-signed
           path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload app bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-release-bundle-debug-signed
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,43 @@
+# Dart / Flutter
+.dart_tool/
+.packages
+.pub/
+.pub-cache/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.lock.bak
+
+# Generated platform scaffolding (see README: Known gaps)
+/android/local.properties
+/ios/Flutter/ephemeral/
+/ios/Pods/
+/ios/.symlinks/
+
+# Android signing material - never commit these
+android/key.properties
+*.jks
+*.keystore
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Coverage / profiling
+coverage/
+lcov.info
+*.profraw
+*.profdata
+
+# Secrets / local env
+.env
+.env.*
+!.env.example

@@ -1,0 +1,25 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # Promote dead code from hint to warning so it is visible in CI logs.
+    unused_import: warning
+    unused_local_variable: warning
+    unused_field: warning
+    dead_code: warning
+
+linter:
+  rules:
+    - prefer_const_constructors
+    - prefer_const_declarations
+    - prefer_final_locals
+    - avoid_print
+    - use_key_in_widget_constructors
+    - sort_child_properties_last
+    # Formatting is intentionally not enforced here; add
+    # `require_trailing_commas` (or a `dart format --set-exit-if-changed` gate)
+    # once the team runs the analyzer locally.
+
+# Note: `flutter analyze` runs with --no-fatal-infos in CI so that framework
+# level deprecations (currently package:flutter/material.dart -> material_ui)
+# are reported without blocking the build. Errors and warnings remain fatal.
