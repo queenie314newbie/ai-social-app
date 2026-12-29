@@ -65,9 +65,13 @@ jobs:
           if flutter test --coverage 2>&1 | tee test.log; then
             exit 0
           fi
-          tail -n 40 test.log | while IFS= read -r line; do
-            echo "::error title=flutter test::$line"
-          done
+          # Surface the failing test and its assertion detail as annotations
+          # (annotations are capped, so keep only the informative lines).
+          grep -E "\[E\]|Expected:|Actual:|Which:|EXCEPTION" test.log \
+            | head -n 8 \
+            | while IFS= read -r line; do
+                echo "::error title=flutter test::$line"
+              done
           exit 1
 
       - name: Upload coverage
