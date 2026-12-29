@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -41,14 +41,34 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # Failures are re-emitted as annotations so the offending file:line
+      # shows up on the PR instead of being buried in the raw log.
       - name: Analyze
-        run: flutter analyze
+        run: |
+          set -o pipefail
+          if flutter analyze 2>&1 | tee analyze.log; then
+            exit 0
+          fi
+          while IFS= read -r line; do
+            case "$line" in
+              *" • "*) echo "::error title=flutter analyze::$line" ;;
+            esac
+          done < analyze.log
+          exit 1
 
       - name: Test
-        run: flutter test --coverage
+        run: |
+          set -o pipefail
+          if flutter test --coverage 2>&1 | tee test.log; then
+            exit 0
+          fi
+          tail -n 40 test.log | while IFS= read -r line; do
+            echo "::error title=flutter test::$line"
+          done
+          exit 1
 
       - name: Upload coverage
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage
           path: coverage/lcov.info
@@ -63,7 +83,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -91,7 +111,7 @@ jobs:
         run: flutter build appbundle --release
 
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: app-release-debug-signed
           path: build/app/outputs/flutter-apk/app-release.apk
@@ -99,7 +119,7 @@ jobs:
           retention-days: 14
 
       - name: Upload app bundle
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: app-release-bundle-debug-signed
           path: build/app/outputs/bundle/release/app-release.aab
