@@ -67,13 +67,16 @@ void main() {
 
   testWidgets('photo tiles expose accessibility labels', (WidgetTester tester) async {
     final handle = tester.ensureSemantics();
-    addTearDown(handle.dispose);
 
     await tester.pumpWidget(const AiSocialApp());
     await tester.tap(find.text('Photos'));
     await tester.pumpAndSettle();
 
     expect(find.bySemanticsLabel('Photo 1'), findsOneWidget);
+
+    // Must be disposed inside the test body: the framework verifies that no
+    // SemanticsHandle is still active before tearDown callbacks run.
+    handle.dispose();
   });
 
   testWidgets('AI screen shows a caption on success', (WidgetTester tester) async {
