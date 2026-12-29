@@ -19,3 +19,7 @@ linter:
     # Formatting is intentionally not enforced here; add
     # `require_trailing_commas` (or a `dart format --set-exit-if-changed` gate)
     # once the team runs the analyzer locally.
+
+# Note: `flutter analyze` runs with --no-fatal-infos in CI so that framework
+# level deprecations (currently package:flutter/material.dart -> material_ui)
+# are reported without blocking the build. Errors and warnings remain fatal.

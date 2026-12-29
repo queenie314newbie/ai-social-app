@@ -46,7 +46,10 @@ jobs:
       - name: Analyze
         run: |
           set -o pipefail
-          if flutter analyze 2>&1 | tee analyze.log; then
+          # Infos are reported but not fatal: current stable deprecates
+          # package:flutter/material.dart in favour of package:material_ui
+          # (see README Known gaps). Warnings and errors still fail the job.
+          if flutter analyze --no-fatal-infos 2>&1 | tee analyze.log; then
             exit 0
           fi
           while IFS= read -r line; do

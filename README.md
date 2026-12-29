@@ -109,6 +109,12 @@ or its passwords.
   copies in only `android/` (see the workflow). Committing the runner is the
   durable fix, after which that step can be deleted.
 - **No signing config** — see [Signing](#signing).
+- **`package:flutter/material.dart` is deprecated on current stable** in favour
+  of `package:material_ui/material_ui.dart` (as of Flutter 3.47). The app still
+  compiles and runs; CI reports the deprecation but does not fail on it
+  (`flutter analyze --no-fatal-infos`). Migrating means switching every import
+  and adding the `material_ui` dependency — worth doing deliberately, in its
+  own change.
 - **No localization.** UI strings are hardcoded; adding
   `flutter_localizations` + ARB files is the next step if that is needed.
 - **No license chosen yet.** Add a `LICENSE` file before publishing.
